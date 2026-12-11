@@ -21,16 +21,72 @@ Execute the C Program for the desired output.
 # PROGRAM:
 
 ## Write a C program that implements a producer-consumer system with two processes using Semaphores.
+```c
+sem_set_id = semget(IPC_PRIVATE, 1, 0600);
+if (sem_set_id == -1) {
+    perror("main: semget");
+    exit(1);
+}
 
+printf("semaphore set created, semaphore set id '%d'.\n", sem_set_id);
+
+sem_val.val = 0;
+rc = semctl(sem_set_id, 0, SETVAL, sem_val);
+
+child_pid = fork();
+
+switch (child_pid) {
+    case -1:
+        perror("fork");
+        exit(1);
+
+    case 0:
+        for (i = 0; i < NUM_LOOPS; i++) {
+            sem_op.sem_num = 0;
+            sem_op.sem_op = -1;
+            sem_op.sem_flg = 0;
+            semop(sem_set_id, &sem_op, 1);
+            printf("consumer: '%d'\n", i);
+            fflush(stdout);
+        }
+        break;
+
+    default:
+        for (i = 0; i < NUM_LOOPS; i++) {
+            printf("producer: '%d'\n", i);
+            fflush(stdout);
+
+            sem_op.sem_num = 0;
+            sem_op.sem_op = 1;
+            sem_op.sem_flg = 0;
+            semop(sem_set_id, &sem_op, 1);
+
+            if (rand() > 3 * (RAND_MAX / 4)) {
+                delay.tv_sec = 0;
+                delay.tv_nsec = 10;
+                sleep(10);
+            }
+
+            if (NUM_LOOPS >= 10) {
+                semctl(sem_set_id, 0, IPC_RMID, sem_val);
+            }
+        }
+        break;
+}
+
+return 0;
+```
 
 
 
 ## OUTPUT
 $ ./sem.o 
+<img width="900" height="726" alt="image" src="https://github.com/user-attachments/assets/6891f921-2524-45db-aaad-8e7866011601" />
 
 
 $ ipcs
 
+<img width="894" height="236" alt="image" src="https://github.com/user-attachments/assets/ccdb777f-10e1-4571-9a18-b0c2b0fedb85" />
 
 
 
